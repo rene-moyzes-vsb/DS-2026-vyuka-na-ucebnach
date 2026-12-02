@@ -272,6 +272,8 @@ RETURNING set_num, num_parts;
 -- Název tématu je v tabulce lego.themes, kterou si "připojíme" přes FROM.
 
 -- Před (5 řádků):
+UPDATE s
+SET name = s.name || ' [' || t.name || ']'
 SELECT s.set_num, s.name, t.name AS tema
 FROM moje_sety s
 JOIN lego.themes t ON t.id = s.theme_id
@@ -282,7 +284,16 @@ UPDATE moje_sety s
 SET name = s.name || ' [' || t.name || ']'
 FROM lego.themes t
 WHERE t.id = s.theme_id
-  AND s.year = 1949;
+  AND s.year = 1949
+RETURNING * ;
+
+
+UPDATE moje_sety s
+SET name =  s.name || (SELECT name from themes where id = s.theme_id)
+WHERE s.year = 1949
+RETURNING * ;
+
+
 -- Výsledek: UPDATE 5
 
 SELECT set_num, name FROM moje_sety WHERE year = 1949 ORDER BY set_num;

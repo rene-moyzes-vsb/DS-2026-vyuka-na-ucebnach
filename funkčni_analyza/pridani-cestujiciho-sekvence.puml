@@ -1,0 +1,37 @@
+@startuml
+title Přidání cestujícího na výlet
+autonumber
+
+participant "Main" as Main
+participant "TripService" as Service
+participant "ParticipantDAO" as DAO
+database "PostgreSQL" as DB
+
+Main -> Service: addParticipant(memberId, tripId)
+Service -> DAO: addParticipant(memberId, tripId)
+
+DAO -> DB: BEGIN
+DAO -> DB: Načti a uzamkni člena, výlet a účast
+DB --> DAO: Údaje o členovi, výletu a účasti
+
+DAO -> DAO: Ověř pravidla
+
+alt Údaje jsou platné
+  DAO -> DB: Vlož novou účast\nnebo obnov neaktivní
+  DB --> DAO: participantId
+  DAO -> DB: COMMIT
+  DB --> DAO: Potvrzení
+  DAO --> Service: Úspěch + participantId a typ změny
+else Údaje nejsou platné
+  DAO -> DB: ROLLBACK
+  DAO --> Service: Důvod zamítnutí
+end
+
+Service --> Main: Výsledek
+
+note over DAO, DB
+  Při databázové chybě se DAO pokusí o ROLLBACK
+  a oznámí chybu. Při ztrátě spojení během COMMIT
+  může být výsledek transakce neznámý.
+end note
+@enduml

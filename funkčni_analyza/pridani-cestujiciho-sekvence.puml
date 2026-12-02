@@ -4,22 +4,38 @@ autonumber
 
 participant "Main" as Main
 participant "AddParticipant"
-participant "MemberDAO"
-participant "ParticipantDAO"
+participant "MembersDAO"
+participant "ParticipantsDAO"
 participant "TripsDAO" 
 database "PostgreSQL"
 
 Main -> AddParticipant: addParticipant(memberId, tripId)
 AddParticipant-> PostgreSQL: BEGIN TRANSACTION READ COMMITED
-AddParticipant-> MemberDAO: GetMemberById(memberId)
-MemberDAO -> AddParticipant: Member
+AddParticipant-> MembersDAO: GetMemberById(memberId)
+MembersDAO -> AddParticipant: Member
 
 alt Member is valid
+
     AddParticipant->TripsDAO: GetTripById(tripId)
+    TripsDAO-->AddParticipant: Trip
+
       alt Trip is valid
 
-          AddParticipant->ParticipantDAO: GetParticipantByID(tripId, memberId)
-          ParticipantDAO -> Participant          
+          AddParticipant->ParticipantsDAO: GetParticipantByID(tripId, memberId)
+          ParticipantDAO --> AddParticipant: Participant
+
+          alt Participant is valid
+              note over ParticipantDAO
+                Zmenime IsActive na true
+              end note
+          else
+              note over ParticipantDAO
+                Vlozime new Participant
+              end note
+          end
+
+
+          ParticipantDAO-->AddParticipant: Participant
 
 
       else

@@ -3,31 +3,35 @@ title Přidání cestujícího na výlet
 autonumber
 
 participant "Main" as Main
-participant "TripService" as Service
-participant "ParticipantDAO" as DAO
-database "PostgreSQL" as DB
+participant "AddParticipant"
+participant "MemberDAO"
+participant "ParticipantDAO"
+participant "TripsDAO" 
+database "PostgreSQL"
 
-Main -> Service: addParticipant(memberId, tripId)
-Service -> DAO: addParticipant(memberId, tripId)
+Main -> AddParticipant: addParticipant(memberId, tripId)
+AddParticipant-> PostgreSQL: BEGIN TRANSACTION READ COMMITED
+AddParticipant-> MemberDAO: GetMemberById(memberId)
+MemberDAO -> AddParticipant: Member
 
-DAO -> DB: BEGIN
-DAO -> DB: Načti a uzamkni člena, výlet a účast
-DB --> DAO: Údaje o členovi, výletu a účasti
+alt Member is valid
+    AddParticipant->TripsDAO: GetTripById(tripId)
+      alt Trip is valid
 
-DAO -> DAO: Ověř pravidla
+          AddParticipant->ParticipantDAO: GetParticipantByID(tripId, memberId)
+          ParticipantDAO -> Participant          
 
-alt Údaje jsou platné
-  DAO -> DB: Vlož novou účast\nnebo obnov neaktivní
-  DB --> DAO: participantId
-  DAO -> DB: COMMIT
-  DB --> DAO: Potvrzení
-  DAO --> Service: Úspěch + participantId a typ změny
-else Údaje nejsou platné
-  DAO -> DB: ROLLBACK
-  DAO --> Service: Důvod zamítnutí
+
+      else
+           AddParticipant-> PostgreSQL:ROLLBACK
+           AddParticipant-> Main: BusinessException("Trip is not valid")
+      end
+
+else
+   AddParticipant-> PostgreSQL:ROLLBACK
+   AddParticipant-> Main: BusinessException("Member is not valid")
 end
 
-Service --> Main: Výsledek
 
 note over DAO, DB
   Při databázové chybě se DAO pokusí o ROLLBACK

@@ -1,0 +1,9 @@
+# Local configuration may contain database credentials.
+sp/appsettings.json
+dbs/appsettings.json
+session-state/
+.vs/
+
+# .NET build outputs
+**/bin/
+**/obj/

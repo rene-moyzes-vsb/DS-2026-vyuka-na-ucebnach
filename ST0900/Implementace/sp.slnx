@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="dbs/dbs.csproj" />
+  <Project Path="sp/sp.csproj" />
+</Solution>

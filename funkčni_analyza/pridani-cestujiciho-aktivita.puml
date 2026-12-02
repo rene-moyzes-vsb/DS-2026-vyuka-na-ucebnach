@@ -1,0 +1,52 @@
+@startuml
+title Přidání cestujícího na výlet – aktivita
+start
+:Vedoucí zadá člena a výlet;
+if (Identifikátory zadány?) then (ne)
+  :Oznámit chybu vstupu;
+  stop
+else (ano)
+  :BEGIN;
+  :Načíst a uzamknout člena;
+  if (Člen existuje a je aktivní?) then (ne)
+    :ROLLBACK;
+    :Oznámit chybu člena;
+    stop
+  else (ano)
+    :Načíst a uzamknout výlet;
+    if (Výlet existuje?) then (ne)
+      :ROLLBACK;
+      :Oznámit neexistující výlet;
+      stop
+    else (ano)
+      :Načíst a případně uzamknout účast;
+      if (Účast je aktivní?) then (ano)
+        :ROLLBACK;
+        :Oznámit již aktivní účast;
+        stop
+      else (ne)
+        if (Účast existuje?) then (ano)
+          :Obnovit účast při zachování role a historie;
+        else (ne)
+          :Vložit novou účast běžného cestujícího;
+        endif
+        if (Zápis proběhl bez chyby?) then (ne)
+          :ROLLBACK;
+          :Oznámit chybu nebo konflikt;
+          stop
+        else (ano)
+          :COMMIT;
+          if (Potvrzení transakce uspělo?) then (ne)
+            :Pokusit se o ROLLBACK;
+            :Oznámit chybu potvrzení;
+            stop
+          else (ano)
+            :Oznámit úspěch a participant_id;
+            stop
+          endif
+        endif
+      endif
+    endif
+  endif
+endif
+@enduml
